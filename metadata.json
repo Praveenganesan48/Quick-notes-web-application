@@ -1,0 +1,8 @@
+{
+  "name": "Quick Note",
+  "description": "A modern vintage editorial personal life planner for organizing notes, daily tasks, schedules, reminders, goals, and projects.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
