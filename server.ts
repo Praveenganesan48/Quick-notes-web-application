@@ -112,7 +112,7 @@ export function createApp() {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     }
     if (req.method === 'OPTIONS') {
       res.status(204).end();
@@ -133,8 +133,8 @@ export function createApp() {
     next();
   });
 
-  // Health check verifying live SQLite read connectivity
-  app.get('/api/health', (_req: Request, res: Response) => {
+  // Health check verifying live SQLite read connectivity (available at both /api/health and /health)
+  const handleHealth = (_req: Request, res: Response) => {
     try {
       const row = db.prepare('SELECT 1 AS ok').get() as { ok: number } | undefined;
       if (!row || row.ok !== 1) {
@@ -150,7 +150,9 @@ export function createApp() {
       console.error('[API] Health check failed:', err);
       res.status(500).json({ error: 'Database connection check failed.' });
     }
-  });
+  };
+  app.get('/api/health', handleHealth);
+  app.get('/health', handleHealth);
 
   // ---------------- NOTES CRUD ----------------
   app.get('/api/notes', (req: Request, res: Response) => {
@@ -221,7 +223,7 @@ export function createApp() {
     }
   });
 
-  app.put('/api/notes/:id', (req: Request, res: Response) => {
+  const updateNoteHandler = (req: Request, res: Response) => {
     try {
       const id = parsePositiveId(req.params.id);
       if (!id) {
@@ -278,7 +280,9 @@ export function createApp() {
       console.error('[API] Failed to update note:', err);
       res.status(500).json({ error: 'Failed to update note.' });
     }
-  });
+  };
+  app.put('/api/notes/:id', updateNoteHandler);
+  app.patch('/api/notes/:id', updateNoteHandler);
 
   app.delete('/api/notes/:id', (req: Request, res: Response) => {
     try {
@@ -361,7 +365,7 @@ export function createApp() {
     }
   });
 
-  app.put('/api/tasks/:id', (req: Request, res: Response) => {
+  const updateTaskHandler = (req: Request, res: Response) => {
     try {
       const id = parsePositiveId(req.params.id);
       if (!id) {
@@ -430,7 +434,9 @@ export function createApp() {
       console.error('[API] Failed to update task:', err);
       res.status(500).json({ error: 'Failed to update task.' });
     }
-  });
+  };
+  app.put('/api/tasks/:id', updateTaskHandler);
+  app.patch('/api/tasks/:id', updateTaskHandler);
 
   app.delete('/api/tasks/:id', (req: Request, res: Response) => {
     try {
@@ -516,7 +522,7 @@ export function createApp() {
     }
   });
 
-  app.put('/api/events/:id', (req: Request, res: Response) => {
+  const updateEventHandler = (req: Request, res: Response) => {
     try {
       const id = parsePositiveId(req.params.id);
       if (!id) {
@@ -586,7 +592,9 @@ export function createApp() {
       console.error('[API] Failed to update event:', err);
       res.status(500).json({ error: 'Failed to update event.' });
     }
-  });
+  };
+  app.put('/api/events/:id', updateEventHandler);
+  app.patch('/api/events/:id', updateEventHandler);
 
   app.delete('/api/events/:id', (req: Request, res: Response) => {
     try {
@@ -673,7 +681,7 @@ export function createApp() {
     }
   });
 
-  app.put('/api/reminders/:id', (req: Request, res: Response) => {
+  const updateReminderHandler = (req: Request, res: Response) => {
     try {
       const id = parsePositiveId(req.params.id);
       if (!id) {
@@ -742,7 +750,9 @@ export function createApp() {
       console.error('[API] Failed to update reminder:', err);
       res.status(500).json({ error: 'Failed to update reminder.' });
     }
-  });
+  };
+  app.put('/api/reminders/:id', updateReminderHandler);
+  app.patch('/api/reminders/:id', updateReminderHandler);
 
   app.delete('/api/reminders/:id', (req: Request, res: Response) => {
     try {
@@ -817,6 +827,11 @@ async function startServer() {
 
   const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Quick Note server listening on http://0.0.0.0:${PORT} (mode=${IS_PROD ? 'production' : 'development'})`);
+    if (IS_PROD && !(process.env.ALLOWED_ORIGINS || '').trim()) {
+      console.warn(
+        '[CORS] ALLOWED_ORIGINS is empty. If the frontend is hosted on Vercel (e.g. https://quick-notes-web-application.vercel.app), set ALLOWED_ORIGINS.'
+      );
+    }
   });
 
   const shutdown = (signal: string) => {

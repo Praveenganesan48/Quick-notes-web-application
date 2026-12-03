@@ -1,6 +1,9 @@
 import { CalendarEvent, NoteItem, ReminderItem, TaskItem, TaskPriority } from '../types/planner';
 
-const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const API_BASE = (import.meta.env.VITE_API_URL || '')
+  .trim()
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
 const REQUEST_TIMEOUT_MS = 15000;
 
 export class ApiError extends Error {
@@ -62,6 +65,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       'error' in body &&
       typeof (body as { error: unknown }).error === 'string'
         ? (body as { error: string }).error
+        : response.status === 404 && !parsedOk
+        ? API_BASE
+          ? `API endpoint not found (404) at ${API_BASE}${path}. Verify your backend server is running and updated.`
+          : 'Backend API not found (404) on this domain. Deploy the backend server (server.ts), set VITE_API_URL in Vercel, and redeploy.'
         : response.status >= 500
         ? `Server temporarily unavailable (${response.status}). Please try again.`
         : `Request failed with status ${response.status}.`;

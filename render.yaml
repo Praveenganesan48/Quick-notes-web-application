@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: quick-note-api
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    disk:
+      name: quicknote-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_PATH
+        value: /var/data/quicknote.db
+      - key: ALLOWED_ORIGINS
+        value: https://quick-notes-web-application.vercel.app
+      - key: LOG_REQUESTS
+        value: "true"
