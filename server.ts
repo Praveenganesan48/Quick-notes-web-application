@@ -25,48 +25,52 @@ function parsePositiveId(raw: string): number | null {
 }
 
 function serializeNote(row: NoteRow) {
+  const createdAt = row.created_at ?? new Date().toISOString();
   return {
     id: row.id,
-    title: row.title,
-    description: row.description,
+    title: row.title ?? '',
+    description: row.description ?? '',
     pinned: Boolean(row.pinned),
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
+    createdAt,
+    updatedAt: row.updated_at ?? createdAt,
   };
 }
 
 function serializeTask(row: TaskRow) {
+  const createdAt = row.created_at ?? new Date().toISOString();
+  const priority = PRIORITIES.has(row.priority) ? row.priority : 'Medium';
   return {
     id: row.id,
-    title: row.title,
-    dueDate: row.due_date,
-    priority: row.priority,
+    title: row.title ?? '',
+    dueDate: row.due_date ?? '',
+    priority,
     completed: Boolean(row.completed),
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
+    createdAt,
+    updatedAt: row.updated_at ?? createdAt,
   };
 }
 
 function serializeEvent(row: EventRow) {
   return {
     id: row.id,
-    title: row.title,
-    eventDate: row.event_date,
-    eventTime: row.event_time,
-    description: row.description,
-    createdAt: row.created_at,
+    title: row.title ?? '',
+    eventDate: row.event_date ?? '',
+    eventTime: row.event_time ?? '',
+    description: row.description ?? '',
+    createdAt: row.created_at ?? new Date().toISOString(),
   };
 }
 
 function serializeReminder(row: ReminderRow) {
+  const createdAt = row.created_at ?? new Date().toISOString();
   return {
     id: row.id,
-    title: row.title,
-    remindDate: row.remind_date,
-    remindTime: row.remind_time,
+    title: row.title ?? '',
+    remindDate: row.remind_date ?? '',
+    remindTime: row.remind_time ?? '',
     completed: Boolean(row.completed),
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
+    createdAt,
+    updatedAt: row.updated_at ?? createdAt,
   };
 }
 
@@ -235,12 +239,16 @@ export function createApp() {
 
       const title =
         req.body?.title !== undefined
-          ? String(req.body.title).trim()
-          : existing.title;
+          ? req.body.title === null
+            ? ''
+            : String(req.body.title).trim()
+          : (existing.title ?? '');
       const description =
         req.body?.description !== undefined
-          ? String(req.body.description).trim()
-          : existing.description;
+          ? req.body.description === null
+            ? ''
+            : String(req.body.description).trim()
+          : (existing.description ?? '');
       const pinned =
         req.body?.pinned !== undefined ? Boolean(req.body.pinned) : Boolean(existing.pinned);
 
@@ -370,11 +378,23 @@ export function createApp() {
       }
 
       const title =
-        req.body?.title !== undefined ? String(req.body.title).trim() : existing.title;
+        req.body?.title !== undefined
+          ? req.body.title === null
+            ? ''
+            : String(req.body.title).trim()
+          : (existing.title ?? '');
       const dueDate =
-        req.body?.dueDate !== undefined ? String(req.body.dueDate).trim() : existing.due_date;
+        req.body?.dueDate !== undefined
+          ? req.body.dueDate === null
+            ? ''
+            : String(req.body.dueDate).trim()
+          : (existing.due_date ?? '');
       const priority =
-        req.body?.priority !== undefined ? String(req.body.priority).trim() : existing.priority;
+        req.body?.priority !== undefined
+          ? req.body.priority === null
+            ? ''
+            : String(req.body.priority).trim()
+          : (existing.priority ?? 'Medium');
       const completed =
         req.body?.completed !== undefined
           ? Boolean(req.body.completed)
@@ -513,19 +533,29 @@ export function createApp() {
       }
 
       const title =
-        req.body?.title !== undefined ? String(req.body.title).trim() : existing.title;
+        req.body?.title !== undefined
+          ? req.body.title === null
+            ? ''
+            : String(req.body.title).trim()
+          : (existing.title ?? '');
       const eventDate =
         req.body?.eventDate !== undefined
-          ? String(req.body.eventDate).trim()
-          : existing.event_date;
+          ? req.body.eventDate === null
+            ? ''
+            : String(req.body.eventDate).trim()
+          : (existing.event_date ?? '');
       const eventTime =
         req.body?.eventTime !== undefined
-          ? String(req.body.eventTime).trim()
-          : existing.event_time;
+          ? req.body.eventTime === null
+            ? ''
+            : String(req.body.eventTime).trim()
+          : (existing.event_time ?? '');
       const description =
         req.body?.description !== undefined
-          ? String(req.body.description).trim()
-          : existing.description;
+          ? req.body.description === null
+            ? ''
+            : String(req.body.description).trim()
+          : (existing.description ?? '');
 
       if (!title) {
         res.status(400).json({ error: 'Event title cannot be empty.' });
@@ -660,15 +690,23 @@ export function createApp() {
       }
 
       const title =
-        req.body?.title !== undefined ? String(req.body.title).trim() : existing.title;
+        req.body?.title !== undefined
+          ? req.body.title === null
+            ? ''
+            : String(req.body.title).trim()
+          : (existing.title ?? '');
       const remindDate =
         req.body?.remindDate !== undefined
-          ? String(req.body.remindDate).trim()
-          : existing.remind_date;
+          ? req.body.remindDate === null
+            ? ''
+            : String(req.body.remindDate).trim()
+          : (existing.remind_date ?? '');
       const remindTime =
         req.body?.remindTime !== undefined
-          ? String(req.body.remindTime).trim()
-          : existing.remind_time;
+          ? req.body.remindTime === null
+            ? ''
+            : String(req.body.remindTime).trim()
+          : (existing.remind_time ?? '');
       const completed =
         req.body?.completed !== undefined
           ? Boolean(req.body.completed)

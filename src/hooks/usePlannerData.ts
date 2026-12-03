@@ -71,32 +71,48 @@ export function usePlannerData() {
     const nextErrors: SectionErrors = {};
     let succeededCount = 0;
 
-    if (notesRes.status === 'fulfilled') {
+    if (notesRes.status === 'fulfilled' && Array.isArray(notesRes.value)) {
       setNotes(notesRes.value);
       succeededCount++;
     } else {
-      nextErrors.notes = toErrorMsg(notesRes.reason, 'Could not load notes.');
+      setNotes([]);
+      nextErrors.notes =
+        notesRes.status === 'rejected'
+          ? toErrorMsg(notesRes.reason, 'Could not load notes.')
+          : 'Invalid notes data received from server.';
     }
 
-    if (tasksRes.status === 'fulfilled') {
+    if (tasksRes.status === 'fulfilled' && Array.isArray(tasksRes.value)) {
       setTasks(tasksRes.value);
       succeededCount++;
     } else {
-      nextErrors.tasks = toErrorMsg(tasksRes.reason, 'Could not load tasks.');
+      setTasks([]);
+      nextErrors.tasks =
+        tasksRes.status === 'rejected'
+          ? toErrorMsg(tasksRes.reason, 'Could not load tasks.')
+          : 'Invalid tasks data received from server.';
     }
 
-    if (eventsRes.status === 'fulfilled') {
+    if (eventsRes.status === 'fulfilled' && Array.isArray(eventsRes.value)) {
       setEvents(eventsRes.value);
       succeededCount++;
     } else {
-      nextErrors.events = toErrorMsg(eventsRes.reason, 'Could not load calendar events.');
+      setEvents([]);
+      nextErrors.events =
+        eventsRes.status === 'rejected'
+          ? toErrorMsg(eventsRes.reason, 'Could not load calendar events.')
+          : 'Invalid calendar events data received from server.';
     }
 
-    if (remindersRes.status === 'fulfilled') {
+    if (remindersRes.status === 'fulfilled' && Array.isArray(remindersRes.value)) {
       setReminders(remindersRes.value);
       succeededCount++;
     } else {
-      nextErrors.reminders = toErrorMsg(remindersRes.reason, 'Could not load reminders.');
+      setReminders([]);
+      nextErrors.reminders =
+        remindersRes.status === 'rejected'
+          ? toErrorMsg(remindersRes.reason, 'Could not load reminders.')
+          : 'Invalid reminders data received from server.';
     }
 
     setSectionErrors(nextErrors);
@@ -116,16 +132,16 @@ export function usePlannerData() {
     try {
       if (key === 'notes') {
         const data = await plannerApi.getNotes();
-        setNotes(data);
+        setNotes(Array.isArray(data) ? data : []);
       } else if (key === 'tasks') {
         const data = await plannerApi.getTasks();
-        setTasks(data);
+        setTasks(Array.isArray(data) ? data : []);
       } else if (key === 'events') {
         const data = await plannerApi.getEvents();
-        setEvents(data);
+        setEvents(Array.isArray(data) ? data : []);
       } else {
         const data = await plannerApi.getReminders();
-        setReminders(data);
+        setReminders(Array.isArray(data) ? data : []);
       }
       setSectionErrors((prev) => {
         const next = { ...prev };
@@ -157,7 +173,7 @@ export function usePlannerData() {
   const addNote = async (data: { title: string; description: string; pinned?: boolean }) => {
     try {
       const created = await plannerApi.createNote(data);
-      setNotes((prev) => [created, ...prev]);
+      setNotes((prev) => [created, ...(Array.isArray(prev) ? prev : [])]);
       showToast('success', 'Note saved.');
       return created;
     } catch (err) {
@@ -172,7 +188,7 @@ export function usePlannerData() {
   ) => {
     try {
       const updated = await plannerApi.updateNote(id, data);
-      setNotes((prev) => prev.map((n) => (n.id === id ? updated : n)));
+      setNotes((prev) => (Array.isArray(prev) ? prev : []).map((n) => (n.id === id ? updated : n)));
       showToast('success', successMsg);
       return updated;
     } catch (err) {
@@ -183,7 +199,7 @@ export function usePlannerData() {
   const deleteNote = async (id: number) => {
     try {
       await plannerApi.deleteNote(id);
-      setNotes((prev) => prev.filter((n) => n.id !== id));
+      setNotes((prev) => (Array.isArray(prev) ? prev : []).filter((n) => n.id !== id));
       showToast('success', 'Note deleted.');
     } catch (err) {
       handleActionError(err, 'Failed to delete note.');
@@ -198,7 +214,7 @@ export function usePlannerData() {
   }) => {
     try {
       const created = await plannerApi.createTask(data);
-      setTasks((prev) => [created, ...prev]);
+      setTasks((prev) => [created, ...(Array.isArray(prev) ? prev : [])]);
       showToast('success', 'Task added.');
       return created;
     } catch (err) {
@@ -218,7 +234,7 @@ export function usePlannerData() {
   ) => {
     try {
       const updated = await plannerApi.updateTask(id, data);
-      setTasks((prev) => prev.map((t) => (t.id === id ? updated : t)));
+      setTasks((prev) => (Array.isArray(prev) ? prev : []).map((t) => (t.id === id ? updated : t)));
       showToast('success', successMsg);
       return updated;
     } catch (err) {
@@ -238,7 +254,7 @@ export function usePlannerData() {
   const deleteTask = async (id: number) => {
     try {
       await plannerApi.deleteTask(id);
-      setTasks((prev) => prev.filter((t) => t.id !== id));
+      setTasks((prev) => (Array.isArray(prev) ? prev : []).filter((t) => t.id !== id));
       showToast('success', 'Task deleted.');
     } catch (err) {
       handleActionError(err, 'Failed to delete task.');
@@ -254,7 +270,7 @@ export function usePlannerData() {
   }) => {
     try {
       const created = await plannerApi.createEvent(data);
-      setEvents((prev) => [...prev, created]);
+      setEvents((prev) => [...(Array.isArray(prev) ? prev : []), created]);
       showToast('success', 'Event added to calendar.');
       return created;
     } catch (err) {
@@ -273,7 +289,9 @@ export function usePlannerData() {
   ) => {
     try {
       const updated = await plannerApi.updateEvent(id, data);
-      setEvents((prev) => prev.map((ev) => (ev.id === id ? updated : ev)));
+      setEvents((prev) =>
+        (Array.isArray(prev) ? prev : []).map((ev) => (ev.id === id ? updated : ev))
+      );
       showToast('success', 'Event updated.');
       return updated;
     } catch (err) {
@@ -284,7 +302,7 @@ export function usePlannerData() {
   const deleteEvent = async (id: number) => {
     try {
       await plannerApi.deleteEvent(id);
-      setEvents((prev) => prev.filter((e) => e.id !== id));
+      setEvents((prev) => (Array.isArray(prev) ? prev : []).filter((e) => e.id !== id));
       showToast('success', 'Event removed.');
     } catch (err) {
       handleActionError(err, 'Failed to delete event.');
@@ -299,7 +317,7 @@ export function usePlannerData() {
   }) => {
     try {
       const created = await plannerApi.createReminder(data);
-      setReminders((prev) => [...prev, created]);
+      setReminders((prev) => [...(Array.isArray(prev) ? prev : []), created]);
       showToast('success', 'Reminder saved.');
       return created;
     } catch (err) {
@@ -319,7 +337,9 @@ export function usePlannerData() {
   ) => {
     try {
       const updated = await plannerApi.updateReminder(id, data);
-      setReminders((prev) => prev.map((r) => (r.id === id ? updated : r)));
+      setReminders((prev) =>
+        (Array.isArray(prev) ? prev : []).map((r) => (r.id === id ? updated : r))
+      );
       showToast('success', successMsg);
       return updated;
     } catch (err) {
@@ -339,7 +359,7 @@ export function usePlannerData() {
   const deleteReminder = async (id: number) => {
     try {
       await plannerApi.deleteReminder(id);
-      setReminders((prev) => prev.filter((r) => r.id !== id));
+      setReminders((prev) => (Array.isArray(prev) ? prev : []).filter((r) => r.id !== id));
       showToast('success', 'Reminder deleted.');
     } catch (err) {
       handleActionError(err, 'Failed to delete reminder.');

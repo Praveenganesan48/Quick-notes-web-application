@@ -41,18 +41,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     window.clearTimeout(timeoutId);
   }
 
-  let body: unknown = null;
   const text = await response.text();
-  if (text) {
+  let body: unknown = undefined;
+  let parsedOk = false;
+
+  if (text.trim().length > 0) {
     try {
       body = JSON.parse(text);
+      parsedOk = true;
     } catch {
-      body = null;
+      parsedOk = false;
     }
   }
 
   if (!response.ok) {
     const serverMessage =
+      parsedOk &&
       body &&
       typeof body === 'object' &&
       'error' in body &&
@@ -64,7 +68,45 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(serverMessage, response.status);
   }
 
+  if (!parsedOk || body === null || body === undefined) {
+    throw new ApiError(
+      'The backend API returned an invalid response. Please verify the API server is running and VITE_API_URL is configured.',
+      502
+    );
+  }
+
   return body as T;
+}
+
+async function requestArray<T>(path: string, resourceLabel: string): Promise<T[]> {
+  const data = await request<unknown>(path);
+  if (!Array.isArray(data)) {
+    throw new ApiError(
+      `Unexpected ${resourceLabel} format received from server (expected a list).`,
+      502
+    );
+  }
+  return data.filter((item): item is T => Boolean(item && typeof item === 'object'));
+}
+
+async function requestItem<T extends { id: number }>(
+  path: string,
+  resourceLabel: string,
+  init: RequestInit
+): Promise<T> {
+  const data = await request<unknown>(path, init);
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    Array.isArray(data) ||
+    typeof (data as { id?: unknown }).id !== 'number'
+  ) {
+    throw new ApiError(
+      `Unexpected ${resourceLabel} response received from server.`,
+      502
+    );
+  }
+  return data as T;
 }
 
 export const plannerApi = {
@@ -72,9 +114,9 @@ export const plannerApi = {
     request<{ status: string; database: string; uptimeSeconds?: number }>('/api/health'),
 
   // Notes
-  getNotes: () => request<NoteItem[]>('/api/notes'),
+  getNotes: () => requestArray<NoteItem>('/api/notes', 'notes'),
   createNote: (data: { title: string; description: string; pinned?: boolean }) =>
-    request<NoteItem>('/api/notes', {
+    requestItem<NoteItem>('/api/notes', 'note', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
@@ -82,7 +124,7 @@ export const plannerApi = {
     id: number,
     data: Partial<{ title: string; description: string; pinned: boolean }>
   ) =>
-    request<NoteItem>(`/api/notes/${id}`, {
+    requestItem<NoteItem>(`/api/notes/${id}`, 'note', {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
@@ -92,14 +134,14 @@ export const plannerApi = {
     }),
 
   // Tasks
-  getTasks: () => request<TaskItem[]>('/api/tasks'),
+  getTasks: () => requestArray<TaskItem>('/api/tasks', 'tasks'),
   createTask: (data: {
     title: string;
     dueDate: string;
     priority: TaskPriority;
     completed?: boolean;
   }) =>
-    request<TaskItem>('/api/tasks', {
+    requestItem<TaskItem>('/api/tasks', 'task', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
@@ -112,7 +154,7 @@ export const plannerApi = {
       completed: boolean;
     }>
   ) =>
-    request<TaskItem>(`/api/tasks/${id}`, {
+    requestItem<TaskItem>(`/api/tasks/${id}`, 'task', {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
@@ -122,14 +164,14 @@ export const plannerApi = {
     }),
 
   // Calendar Events
-  getEvents: () => request<CalendarEvent[]>('/api/events'),
+  getEvents: () => requestArray<CalendarEvent>('/api/events', 'calendar events'),
   createEvent: (data: {
     title: string;
     eventDate: string;
     eventTime?: string;
     description?: string;
   }) =>
-    request<CalendarEvent>('/api/events', {
+    requestItem<CalendarEvent>('/api/events', 'event', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
@@ -142,7 +184,7 @@ export const plannerApi = {
       description: string;
     }>
   ) =>
-    request<CalendarEvent>(`/api/events/${id}`, {
+    requestItem<CalendarEvent>(`/api/events/${id}`, 'event', {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
@@ -152,14 +194,14 @@ export const plannerApi = {
     }),
 
   // Reminders
-  getReminders: () => request<ReminderItem[]>('/api/reminders'),
+  getReminders: () => requestArray<ReminderItem>('/api/reminders', 'reminders'),
   createReminder: (data: {
     title: string;
     remindDate: string;
     remindTime: string;
     completed?: boolean;
   }) =>
-    request<ReminderItem>('/api/reminders', {
+    requestItem<ReminderItem>('/api/reminders', 'reminder', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
@@ -172,7 +214,7 @@ export const plannerApi = {
       completed: boolean;
     }>
   ) =>
-    request<ReminderItem>(`/api/reminders/${id}`, {
+    requestItem<ReminderItem>(`/api/reminders/${id}`, 'reminder', {
       method: 'PUT',
       body: JSON.stringify(data),
     }),

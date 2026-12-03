@@ -64,11 +64,16 @@ export default function App() {
     .map((key) => ({ key, message: sectionErrors[key] }))
     .filter((item): item is { key: ResourceKey; message: string } => Boolean(item.message));
 
+  const safeNotes = Array.isArray(notes) ? notes : [];
+  const safeTasks = Array.isArray(tasks) ? tasks : [];
+  const safeEvents = Array.isArray(events) ? events : [];
+  const safeReminders = Array.isArray(reminders) ? reminders : [];
+
   const counts = {
-    todayTasks: tasks.filter((t) => isTaskToday(t.dueDate) && !t.completed).length,
-    notes: notes.length,
-    pendingTasks: tasks.filter((t) => !t.completed).length,
-    reminders: reminders.filter((r) => !r.completed).length,
+    todayTasks: safeTasks.filter((t) => isTaskToday(t.dueDate) && !t.completed).length,
+    notes: safeNotes.length,
+    pendingTasks: safeTasks.filter((t) => !t.completed).length,
+    reminders: safeReminders.filter((r) => !r.completed).length,
   };
 
   return (
@@ -159,8 +164,8 @@ export default function App() {
                     >
                       {activeSection === 'home' && (
                         <HomeDashboard
-                          tasks={tasks}
-                          reminders={reminders}
+                          tasks={safeTasks}
+                          reminders={safeReminders}
                           onToggleTask={(task) => void toggleTask(task)}
                           onToggleReminder={(rem) => void toggleReminder(rem)}
                           onNavigate={setActiveSection}
@@ -169,7 +174,7 @@ export default function App() {
 
                       {activeSection === 'notes' && (
                         <NotesView
-                          notes={notes}
+                          notes={safeNotes}
                           onAddNote={addNote}
                           onUpdateNote={updateNote}
                           onDeleteNote={deleteNote}
@@ -178,7 +183,7 @@ export default function App() {
 
                       {activeSection === 'tasks' && (
                         <TasksView
-                          tasks={tasks}
+                          tasks={safeTasks}
                           onAddTask={addTask}
                           onUpdateTask={updateTask}
                           onToggleTask={toggleTask}
@@ -188,9 +193,9 @@ export default function App() {
 
                       {activeSection === 'calendar' && (
                         <CalendarView
-                          tasks={tasks}
-                          events={events}
-                          reminders={reminders}
+                          tasks={safeTasks}
+                          events={safeEvents}
+                          reminders={safeReminders}
                           onAddEvent={addEvent}
                           onUpdateEvent={updateEvent}
                           onDeleteEvent={deleteEvent}
@@ -201,7 +206,7 @@ export default function App() {
 
                       {activeSection === 'reminders' && (
                         <RemindersView
-                          reminders={reminders}
+                          reminders={safeReminders}
                           onAddReminder={addReminder}
                           onUpdateReminder={updateReminder}
                           onDeleteReminder={deleteReminder}
