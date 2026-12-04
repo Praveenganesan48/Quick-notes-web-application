@@ -92,11 +92,15 @@ export function createApp() {
     }
   })();
 
+  const configuredOrigins = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map(normalizeOrigin)
+    .filter(Boolean);
+
   const allowedOrigins = new Set([
-    ...(process.env.ALLOWED_ORIGINS || '')
-      .split(',')
-      .map(normalizeOrigin)
-      .filter(Boolean),
+    ...(configuredOrigins.length > 0
+      ? configuredOrigins
+      : ['https://quick-notes-web-application.vercel.app']),
     ...(appUrlOrigin ? [appUrlOrigin] : []),
   ]);
 
@@ -153,6 +157,13 @@ export function createApp() {
   };
   app.get('/api/health', handleHealth);
   app.get('/health', handleHealth);
+  app.get('/api', (_req: Request, res: Response) => {
+    res.json({
+      service: 'Quick Note API',
+      status: 'ok',
+      endpoints: ['/api/health', '/api/notes', '/api/tasks', '/api/events', '/api/reminders'],
+    });
+  });
 
   // ---------------- NOTES CRUD ----------------
   app.get('/api/notes', (req: Request, res: Response) => {

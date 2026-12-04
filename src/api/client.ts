@@ -1,9 +1,16 @@
 import { CalendarEvent, NoteItem, ReminderItem, TaskItem, TaskPriority } from '../types/planner';
 
-const API_BASE = (import.meta.env.VITE_API_URL || '')
-  .trim()
-  .replace(/\/+$/, '')
-  .replace(/\/api$/, '');
+function normalizeApiBase(raw?: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+  const withScheme =
+    /^https?:\/\//i.test(trimmed) || trimmed.startsWith('/')
+      ? trimmed
+      : `https://${trimmed}`;
+  return withScheme.replace(/\/+$/, '').replace(/\/api$/, '');
+}
+
+export const API_BASE = normalizeApiBase(import.meta.env.VITE_API_URL);
 const REQUEST_TIMEOUT_MS = 15000;
 
 export class ApiError extends Error {
